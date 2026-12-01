@@ -11,8 +11,10 @@ import {
     Trash2,
     Upload,
 } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { toast } from 'vue-sonner';
 import InputError from '@shared/components/InputError.vue';
+import { useConditionalStatusPoll } from '@shared/composables/useConditionalStatusPoll';
 import {
     Alert,
     AlertDescription,
@@ -74,6 +76,63 @@ const selectedFile = ref<File | null>(null);
 const fileInputRef = ref<HTMLInputElement | null>(null);
 const documentUploading = ref(false);
 const documentError = ref<string | null>(null);
+
+const ONBOARDING_STATUS_TOASTS: Record<
+    string,
+    { type: 'info' | 'success' | 'error'; message: string }
+> = {
+    under_review: {
+        type: 'info',
+        message:
+            'An administrator has started reviewing your seller application.',
+    },
+    approved: {
+        type: 'success',
+        message:
+            'Your seller application was approved! Your Seller Workspace is ready.',
+    },
+    rejected: {
+        type: 'error',
+        message:
+            'Your seller application needs updates. Review the Admin note below.',
+    },
+    suspended: {
+        type: 'error',
+        message:
+            'Your seller store access was updated. Review the notice below.',
+    },
+};
+
+useConditionalStatusPoll(
+    () =>
+        Boolean(
+            props.profile &&
+            (props.profile.status === 'pending' ||
+                props.profile.status === 'under_review') &&
+            !documentUploading.value &&
+            !applicationForm.processing,
+        ),
+    ['profile', 'auth'],
+);
+
+watch(
+    () => props.profile?.status,
+    (nextStatus, prevStatus) => {
+        if (
+            !nextStatus ||
+            !prevStatus ||
+            nextStatus === prevStatus ||
+            (prevStatus !== 'pending' && prevStatus !== 'under_review')
+        ) {
+            return;
+        }
+
+        const notification = ONBOARDING_STATUS_TOASTS[nextStatus];
+        if (notification) {
+            toast[notification.type](notification.message);
+        }
+    },
+);
 
 function submitApplication(): void {
     applicationForm.post(saveSellerApplication.url(), {

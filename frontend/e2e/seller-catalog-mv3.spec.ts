@@ -369,6 +369,11 @@ $makeSeller('beta.mv3@gmail.com', 'Beta Owner', 'Beta Tech Store', 'beta-tech-st
             .click();
         await expect(adminPage.getByText('Active').first()).toBeVisible();
 
+        // Seller A's waiting edit page updates automatically without manual refresh
+        await expect(
+            alphaPage.getByText('Approved & Live on Storefront'),
+        ).toBeVisible({ timeout: 12_000 });
+
         // Live product now appears on public storefront catalog!
         await adminPage.goto(`${mv3BaseUrl}/catalog`, {
             waitUntil: 'networkidle',

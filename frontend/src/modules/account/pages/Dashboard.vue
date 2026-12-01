@@ -15,8 +15,10 @@ import {
     Store,
     Users,
 } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
+import { toast } from 'vue-sonner';
 import EmptyState from '@shared/components/EmptyState.vue';
+import { useConditionalStatusPoll } from '@shared/composables/useConditionalStatusPoll';
 import { Badge } from '@shared/components/ui/badge';
 import { Button } from '@shared/components/ui/button';
 import {
@@ -63,6 +65,27 @@ defineOptions({
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
+
+useConditionalStatusPoll(
+    () =>
+        Boolean(
+            user.value &&
+            page.props.auth?.isSeller &&
+            !page.props.auth?.isApprovedSeller,
+        ),
+    ['accountSummary', 'auth'],
+);
+
+watch(
+    () => page.props.auth?.isApprovedSeller,
+    (isApproved, wasApproved) => {
+        if (wasApproved === false && isApproved === true) {
+            toast.success(
+                'Your seller application was approved! Your Seller Dashboard is now ready.',
+            );
+        }
+    },
+);
 </script>
 
 <template>

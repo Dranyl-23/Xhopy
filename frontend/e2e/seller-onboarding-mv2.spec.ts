@@ -349,10 +349,15 @@ test.describe
         await expect(adminPage.getByText('Approved').first()).toBeVisible();
         await adminContext.close();
 
-        // 4. Approved Seller reloads / accesses /seller/dashboard cleanly (Desktop + Mobile)
-        await sellerPage.goto(`${mv2BaseUrl}/seller/dashboard`, {
-            waitUntil: 'networkidle',
+        // 4. Waiting onboarding tab automatically updates to Approved without manual reload
+        await expect(sellerPage.getByText('Approved').first()).toBeVisible({
+            timeout: 12_000,
         });
+        const openDashboardLink = sellerPage.getByRole('link', {
+            name: 'Open Seller Dashboard',
+        });
+        await expect(openDashboardLink).toBeVisible({ timeout: 12_000 });
+        await openDashboardLink.click();
         await expect(sellerPage).toHaveURL(/\/seller\/dashboard/);
         await expect(
             sellerPage.getByText('Seller Portal').first(),

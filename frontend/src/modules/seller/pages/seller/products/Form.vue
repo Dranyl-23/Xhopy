@@ -11,8 +11,10 @@ import {
     Trash2,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
+import { toast } from 'vue-sonner';
 import InputError from '@shared/components/InputError.vue';
 import ValidationSummaryAlert from '@shared/components/ValidationSummaryAlert.vue';
+import { useConditionalStatusPoll } from '@shared/composables/useConditionalStatusPoll';
 import { notifyValidationErrors } from '@shared/lib/flashToast';
 import {
     Alert,
@@ -139,6 +141,47 @@ watch(
     (nextSlug) => {
         if (nextSlug && form.slug.trim() === '') {
             form.slug = nextSlug;
+        }
+    },
+);
+
+const PRODUCT_MODERATION_TOASTS: Record<
+    string,
+    { type: 'success' | 'error'; message: string }
+> = {
+    active: {
+        type: 'success',
+        message: 'Approved! Your product is now live on the XHopy storefront.',
+    },
+    rejected: {
+        type: 'error',
+        message:
+            'Admin requested changes on this listing. Check the moderation feedback banner.',
+    },
+};
+
+useConditionalStatusPoll(
+    () =>
+        props.product?.status === 'pending_review' &&
+        !form.processing &&
+        !imageForm.processing,
+    ['product'],
+);
+
+watch(
+    () => props.product?.status,
+    (nextStatus, prevStatus) => {
+        if (
+            prevStatus !== 'pending_review' ||
+            !nextStatus ||
+            nextStatus === prevStatus
+        ) {
+            return;
+        }
+
+        const notification = PRODUCT_MODERATION_TOASTS[nextStatus];
+        if (notification) {
+            toast[notification.type](notification.message);
         }
     },
 );

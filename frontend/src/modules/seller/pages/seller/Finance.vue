@@ -10,8 +10,10 @@ import {
     ShieldCheck,
     Wallet,
 } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
+import { toast } from 'vue-sonner';
 import EmptyState from '@shared/components/EmptyState.vue';
+import { useConditionalStatusPoll } from '@shared/composables/useConditionalStatusPoll';
 import InputError from '@shared/components/InputError.vue';
 import {
     Alert,
@@ -108,6 +110,59 @@ function payoutBadgeVariant(
 
     return 'secondary';
 }
+
+const PAYOUT_STATUS_TOASTS: Record<
+    string,
+    { type: 'success' | 'error'; message: string }
+> = {
+    approved: {
+        type: 'success',
+        message: 'Admin approved your payout request — awaiting transfer.',
+    },
+    paid: {
+        type: 'success',
+        message: 'Your payout has been disbursed!',
+    },
+    rejected: {
+        type: 'error',
+        message: 'A payout request was rejected. Review the notes below.',
+    },
+};
+
+useConditionalStatusPoll(
+    () =>
+        props.payouts.some(
+            (payout) =>
+                payout.status === 'pending' || payout.status === 'approved',
+        ) && !form.processing,
+    ['balances', 'payouts', 'ledgerEntries'],
+);
+
+watch(
+    () =>
+        props.payouts.map((payout) => ({
+            id: payout.id,
+            status: payout.status,
+        })),
+    (nextPayouts, prevPayouts) => {
+        const previousById = new Map(
+            prevPayouts.map((item) => [item.id, item.status]),
+        );
+
+        for (const payout of nextPayouts) {
+            const prevStatus = previousById.get(payout.id);
+            if (!prevStatus || prevStatus === payout.status) {
+                continue;
+            }
+
+            const notification = PAYOUT_STATUS_TOASTS[payout.status];
+            if (notification) {
+                toast[notification.type](notification.message);
+                break;
+            }
+        }
+    },
+);
 </script>
 
 <template>

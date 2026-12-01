@@ -10,9 +10,11 @@ import {
     Search,
     Trash2,
 } from '@lucide/vue';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
+import { toast } from 'vue-sonner';
 import { PaginationBar } from '@modules/catalog';
 import ConfirmDialog from '@shared/components/ConfirmDialog.vue';
+import { useConditionalStatusPoll } from '@shared/composables/useConditionalStatusPoll';
 import EmptyState from '@shared/components/EmptyState.vue';
 import { Badge } from '@shared/components/ui/badge';
 import { Button } from '@shared/components/ui/button';
@@ -94,6 +96,34 @@ function confirmArchiveProduct(): void {
         },
     });
 }
+
+useConditionalStatusPoll(
+    () => props.stats.pendingReviewProducts > 0 && !archivingProduct.value,
+    ['products', 'pagination', 'stats'],
+);
+
+watch(
+    () => ({
+        pending: props.stats.pendingReviewProducts,
+        active: props.stats.activeProducts,
+        rejected: props.stats.rejectedProducts,
+    }),
+    (next, prev) => {
+        if (next.pending >= prev.pending) {
+            return;
+        }
+
+        if (next.active > prev.active) {
+            toast.success(
+                'Admin approved your product listing — it is now live!',
+            );
+        } else if (next.rejected > prev.rejected) {
+            toast.error(
+                'Admin requested changes on a submitted product listing.',
+            );
+        }
+    },
+);
 </script>
 
 <template>
