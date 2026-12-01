@@ -175,6 +175,38 @@ test.describe.serial('Batch 4 Identity, Address Book & Admin Roles', () => {
         ).toBeVisible();
         await expect(page.getByText('Default Shipping')).toBeVisible();
 
+        // Confirm custom ConfirmDialog opens cleanly instead of browser confirm(), allows Cancel, then deletes.
+        await page.getByRole('button', { name: 'Remove' }).first().click();
+        const deleteDialog = page.locator(
+            '[data-test="delete-address-dialog"]',
+        );
+        await expect(deleteDialog).toBeVisible();
+        await expect(deleteDialog).toContainText('Remove saved address?');
+        await expect(deleteDialog).toContainText('Juan Dela Cruz');
+
+        const dialogOverflow = await page.evaluate(
+            () =>
+                document.documentElement.scrollWidth >
+                document.documentElement.clientWidth,
+        );
+        expect(dialogOverflow).toBe(false);
+
+        await page.locator('[data-test="confirm-dialog-cancel"]').click();
+        await expect(deleteDialog).toBeHidden();
+        await expect(
+            page.getByText('Juan Dela Cruz · +63 917 555 0100'),
+        ).toBeVisible();
+
+        await page.getByRole('button', { name: 'Remove' }).first().click();
+        await expect(deleteDialog).toBeVisible();
+        await page
+            .locator('[data-test="confirm-delete-address-button"]')
+            .click();
+        await expect(deleteDialog).toBeHidden();
+        await expect(
+            page.getByText('Juan Dela Cruz · +63 917 555 0100'),
+        ).toHaveCount(0);
+
         const mobileOverflow = await page.evaluate(
             () =>
                 document.documentElement.scrollWidth >

@@ -16,11 +16,14 @@ use App\Domain\Seller\Models\SellerVerificationDocument;
 use App\Domain\Seller\Models\Store;
 use App\Domain\Seller\Models\StoreMembership;
 use App\Models\User;
+use App\Support\FriendlyExceptionHandler;
 use App\Support\PrivateStorageDisk;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request as LaravelRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 uses(RefreshDatabase::class);
 
@@ -425,4 +428,101 @@ test('trusted proxy middleware honors configured proxy IPs and ignores spoofed f
             | LaravelRequest::HEADER_X_FORWARDED_PORT
             | LaravelRequest::HEADER_X_FORWARDED_PROTO,
     );
+});
+
+test('blank product slugs resolve uniquely across existing and soft-deleted listings while duplicate slugs or SKUs return friendly messages', function (): void {
+    $category = Category::factory()->create(['is_active' => true]);
+    ['user' => $sellerA] = createMv7SellerWorkspace('Sound Hub Alpha', 'sound-hub-alpha');
+    ['user' => $sellerB] = createMv7SellerWorkspace('Sound Hub Beta', 'sound-hub-beta');
+
+    $longTitle = 'FIFINE HD8 Wired Studio Monitor Headphone, Detachable 3.5mm/6.35mm Cables With Closed Back Isolation And Foldable Swivel Earcups For Podcasting Monitoring Mixing And Recording';
+
+    $this->actingAs($sellerA)
+        ->post(route('seller.products.store'), [
+            'category_id' => $category->id,
+            'name' => $longTitle,
+            'slug' => '',
+            'sku' => 'fifine-hd8-001',
+            'status' => ProductStatus::PendingReview->value,
+            'currency' => 'PHP',
+            'base_price' => '3995.00',
+            'stock_quantity' => 10,
+        ])
+        ->assertRedirect();
+
+    $firstProduct = Product::query()->where('sku', 'FIFINE-HD8-001')->firstOrFail();
+
+    // Soft-delete first product and submit exact same long title from another seller without slug.
+    $firstProduct->delete();
+
+    $this->actingAs($sellerB)
+        ->post(route('seller.products.store'), [
+            'category_id' => $category->id,
+            'name' => $longTitle,
+            'slug' => '',
+            'sku' => 'FIFINE-HD8-002',
+            'status' => ProductStatus::PendingReview->value,
+            'currency' => 'PHP',
+            'base_price' => '3995.00',
+            'stock_quantity' => 8,
+        ])
+        ->assertRedirect();
+
+    $secondProduct = Product::query()->where('sku', 'FIFINE-HD8-002')->firstOrFail();
+
+    expect($secondProduct->slug)->not->toBe($firstProduct->slug)
+        ->and($secondProduct->slug)->toEndWith('-2')
+        ->and(mb_strlen($secondProduct->slug))->toBeLessThanOrEqual(220);
+
+    // Explicit duplicate SKU (even in lowercase) returns friendly validation feedback instead of SQL error.
+    $response = $this->actingAs($sellerB)
+        ->from(route('seller.products.create'))
+        ->post(route('seller.products.store'), [
+            'category_id' => $category->id,
+            'name' => 'Another Studio Headphone',
+            'slug' => '',
+            'sku' => 'fifine-hd8-002',
+            'status' => ProductStatus::PendingReview->value,
+            'currency' => 'PHP',
+            'base_price' => '3995.00',
+            'stock_quantity' => 4,
+        ]);
+
+    $response->assertRedirect(route('seller.products.create'))
+        ->assertSessionHasErrors('sku');
+
+    $skuError = (string) session('errors')->first('sku');
+    expect($skuError)->toContain('already assigned to another product')
+        ->and($skuError)->not->toContain('SQLSTATE');
+});
+
+test('friendly exception handler translates unique constraint violations into non-technical validation errors', function (): void {
+    $exception = new UniqueConstraintViolationException(
+        'mysql',
+        'insert into `products` (`slug`) values (?)',
+        ['fifine-hd8-wired'],
+        new PDOException("SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry 'fifine-hd8-wired' for key 'products_slug_unique'"),
+    );
+
+    $request = LaravelRequest::create('/seller/products', 'POST', [
+        'name' => 'FIFINE HD8',
+        'password' => 'do-not-flash-me',
+    ], server: [
+        'HTTP_REFERER' => '/seller/products/create',
+        'HTTP_X_INERTIA' => 'true',
+    ]);
+    $request->setLaravelSession(app('session.store'));
+
+    $handled = FriendlyExceptionHandler::respond(
+        new SymfonyResponse('Internal Server Error', 500),
+        $exception,
+        $request,
+    );
+
+    expect($handled->isRedirection())->toBeTrue();
+
+    $slugError = (string) session('errors')->first('slug');
+    expect($slugError)->toContain('already in use')
+        ->and($slugError)->not->toContain('SQLSTATE')
+        ->and($slugError)->not->toContain('products_slug_unique');
 });

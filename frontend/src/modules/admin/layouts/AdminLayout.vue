@@ -6,7 +6,7 @@ import AppContent from '@shared/components/AppContent.vue';
 import AppShell from '@shared/components/AppShell.vue';
 import PortalProgressBar from '@shared/components/PortalProgressBar.vue';
 import PortalShellHeader from '@shared/components/PortalShellHeader.vue';
-import { Toaster } from '@shared/components/ui/sonner';
+import GlobalFeedbackHost from '@shared/components/GlobalFeedbackHost.vue';
 import type { BreadcrumbItem } from '@shared/types';
 
 withDefaults(
@@ -39,6 +39,6 @@ const portalLabel = computed(() =>
             />
             <slot />
         </AppContent>
-        <Toaster />
+        <GlobalFeedbackHost />
     </AppShell>
 </template>

@@ -12,6 +12,8 @@ import {
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import InputError from '@shared/components/InputError.vue';
+import ValidationSummaryAlert from '@shared/components/ValidationSummaryAlert.vue';
+import { notifyValidationErrors } from '@shared/lib/flashToast';
 import {
     Alert,
     AlertDescription,
@@ -132,6 +134,15 @@ watch(
     { immediate: true },
 );
 
+watch(
+    () => props.product?.slug,
+    (nextSlug) => {
+        if (nextSlug && form.slug.trim() === '') {
+            form.slug = nextSlug;
+        }
+    },
+);
+
 function addSpecRow(): void {
     specRows.value.push({ key: '', value: '' });
 }
@@ -185,9 +196,13 @@ function submitProduct(): void {
     if (props.product) {
         form.patch(updateSellerProduct.url(props.product.id), {
             preserveScroll: true,
+            onError: (errors) => notifyValidationErrors(errors),
         });
     } else {
-        form.post(storeSellerProduct.url());
+        form.post(storeSellerProduct.url(), {
+            preserveScroll: true,
+            onError: (errors) => notifyValidationErrors(errors),
+        });
     }
 }
 
@@ -324,6 +339,7 @@ function removeImage(imageId: number): void {
         </Alert>
 
         <form class="space-y-6" @submit.prevent="submitProduct">
+            <ValidationSummaryAlert :errors="form.errors" />
             <Card>
                 <CardHeader>
                     <CardTitle>

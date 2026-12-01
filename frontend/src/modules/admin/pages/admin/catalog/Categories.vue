@@ -3,6 +3,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { Pencil, Trash2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import AdminCatalogTabs from '@modules/admin/components/AdminCatalogTabs.vue';
+import ConfirmDialog from '@shared/components/ConfirmDialog.vue';
 import InputError from '@shared/components/InputError.vue';
 import { Badge } from '@shared/components/ui/badge';
 import { Button } from '@shared/components/ui/button';
@@ -83,12 +84,27 @@ function submitCategory(): void {
     }
 }
 
+const pendingDeleteCategory = ref<AdminCategoryRow | null>(null);
+const deletingCategory = ref(false);
+
 function deleteCategory(cat: AdminCategoryRow): void {
-    if (!window.confirm(`Delete category "${cat.name}"?`)) {
+    pendingDeleteCategory.value = cat;
+}
+
+function confirmDeleteCategory(): void {
+    const cat = pendingDeleteCategory.value;
+    if (!cat || deletingCategory.value) {
         return;
     }
 
-    router.delete(destroyCategory.url(cat.id));
+    deletingCategory.value = true;
+    router.delete(destroyCategory.url(cat.id), {
+        preserveScroll: true,
+        onFinish: () => {
+            deletingCategory.value = false;
+            pendingDeleteCategory.value = null;
+        },
+    });
 }
 </script>
 
@@ -268,5 +284,35 @@ function deleteCategory(cat: AdminCategoryRow): void {
                 </table>
             </div>
         </div>
+
+        <ConfirmDialog
+            :open="pendingDeleteCategory !== null"
+            title="Delete catalog category?"
+            confirm-label="Delete category"
+            processing-label="Deleting..."
+            :processing="deletingCategory"
+            :icon="Trash2"
+            dialog-test-id="delete-category-dialog"
+            confirm-test-id="confirm-delete-category-button"
+            @update:open="
+                (value) => {
+                    if (!value && !deletingCategory) {
+                        pendingDeleteCategory = null;
+                    }
+                }
+            "
+            @confirm="confirmDeleteCategory"
+        >
+            <template #description>
+                <template v-if="pendingDeleteCategory">
+                    Delete category
+                    <span class="font-medium text-foreground">{{
+                        pendingDeleteCategory.name
+                    }}</span
+                    >? Categories that still contain products cannot be deleted
+                    until reassigned.
+                </template>
+            </template>
+        </ConfirmDialog>
     </div>
 </template>

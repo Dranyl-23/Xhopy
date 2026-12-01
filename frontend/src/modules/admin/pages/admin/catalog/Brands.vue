@@ -3,6 +3,7 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 import { Pencil, Trash2 } from '@lucide/vue';
 import { ref } from 'vue';
 import AdminCatalogTabs from '@modules/admin/components/AdminCatalogTabs.vue';
+import ConfirmDialog from '@shared/components/ConfirmDialog.vue';
 import InputError from '@shared/components/InputError.vue';
 import { Badge } from '@shared/components/ui/badge';
 import { Button } from '@shared/components/ui/button';
@@ -63,12 +64,27 @@ function submitBrand(): void {
     }
 }
 
+const pendingDeleteBrand = ref<AdminBrandRow | null>(null);
+const deletingBrand = ref(false);
+
 function deleteBrand(brand: AdminBrandRow): void {
-    if (!window.confirm(`Delete brand "${brand.name}"?`)) {
+    pendingDeleteBrand.value = brand;
+}
+
+function confirmDeleteBrand(): void {
+    const brand = pendingDeleteBrand.value;
+    if (!brand || deletingBrand.value) {
         return;
     }
 
-    router.delete(destroyBrand.url(brand.id));
+    deletingBrand.value = true;
+    router.delete(destroyBrand.url(brand.id), {
+        preserveScroll: true,
+        onFinish: () => {
+            deletingBrand.value = false;
+            pendingDeleteBrand.value = null;
+        },
+    });
 }
 </script>
 
@@ -241,5 +257,35 @@ function deleteBrand(brand: AdminBrandRow): void {
                 </table>
             </div>
         </div>
+
+        <ConfirmDialog
+            :open="pendingDeleteBrand !== null"
+            title="Delete catalog brand?"
+            confirm-label="Delete brand"
+            processing-label="Deleting..."
+            :processing="deletingBrand"
+            :icon="Trash2"
+            dialog-test-id="delete-brand-dialog"
+            confirm-test-id="confirm-delete-brand-button"
+            @update:open="
+                (value) => {
+                    if (!value && !deletingBrand) {
+                        pendingDeleteBrand = null;
+                    }
+                }
+            "
+            @confirm="confirmDeleteBrand"
+        >
+            <template #description>
+                <template v-if="pendingDeleteBrand">
+                    Permanently delete brand
+                    <span class="font-medium text-foreground">{{
+                        pendingDeleteBrand.name
+                    }}</span
+                    >? Linked products will be detached from this brand if
+                    deleted.
+                </template>
+            </template>
+        </ConfirmDialog>
     </div>
 </template>

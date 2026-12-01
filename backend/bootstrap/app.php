@@ -2,12 +2,12 @@
 
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Support\FriendlyExceptionHandler;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -39,30 +39,11 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request): bool => $request->is('api/*') || $request->expectsJson(),
         );
 
-        $exceptions->respond(function (Response $response, Throwable $exception, Request $request): Response {
-            if ($request->is('api/*') || $request->expectsJson()) {
-                return $response;
-            }
-
-            $status = $response->getStatusCode();
-
-            if ($status === 419) {
-                Inertia::flash('toast', [
-                    'type' => 'error',
-                    'message' => 'Your session expired. Please refresh and try again.',
-                ]);
-
-                return back();
-            }
-
-            if (in_array($status, [403, 404], true) || (in_array($status, [500, 503], true) && ! app()->hasDebugModeEnabled())) {
-                return Inertia::render('Error', [
-                    'status' => $status,
-                ])
-                    ->toResponse($request)
-                    ->setStatusCode($status);
-            }
-
-            return $response;
-        });
+        $exceptions->respond(
+            fn (Response $response, Throwable $exception, Request $request): Response => FriendlyExceptionHandler::respond(
+                response: $response,
+                exception: $exception,
+                request: $request,
+            ),
+        );
     })->create();

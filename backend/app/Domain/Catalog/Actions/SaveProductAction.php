@@ -22,10 +22,10 @@ final class SaveProductAction
                 ? $data['status']
                 : ProductStatus::from((string) $data['status']);
 
-            $slug = trim((string) ($data['slug'] ?? ''));
-            if ($slug === '') {
-                $slug = Str::slug((string) $data['name']);
-            }
+            $requestedSlug = trim((string) ($data['slug'] ?? ''));
+            $slug = $requestedSlug !== ''
+                ? mb_substr(Str::slug($requestedSlug), 0, 220)
+                : $this->resolveUniqueSlug((string) $data['name'], $product?->id);
 
             $basePrice = number_format((float) $data['base_price'], 2, '.', '');
             $compareAtPrice = isset($data['compare_at_price']) && $data['compare_at_price'] !== ''
@@ -157,5 +157,28 @@ final class SaveProductAction
                 'stock_quantity' => (int) $activeVariants->sum('stock_quantity'),
             ])->save();
         }
+    }
+
+    private function resolveUniqueSlug(string $source, ?int $ignoreProductId = null): string
+    {
+        $base = mb_substr(Str::slug($source), 0, 200);
+        if ($base === '') {
+            $base = $ignoreProductId !== null ? "product-{$ignoreProductId}" : 'product';
+        }
+
+        $candidate = $base;
+        $suffix = 2;
+
+        while (
+            Product::withTrashed()
+                ->where('slug', $candidate)
+                ->when($ignoreProductId !== null, static fn ($query) => $query->whereKeyNot($ignoreProductId))
+                ->exists()
+        ) {
+            $candidate = mb_substr($base, 0, 200).'-'.$suffix;
+            $suffix++;
+        }
+
+        return $candidate;
     }
 }

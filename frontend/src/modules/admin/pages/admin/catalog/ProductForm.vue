@@ -12,6 +12,8 @@ import {
 import { computed, ref, watch } from 'vue';
 import AdminCatalogTabs from '@modules/admin/components/AdminCatalogTabs.vue';
 import InputError from '@shared/components/InputError.vue';
+import ValidationSummaryAlert from '@shared/components/ValidationSummaryAlert.vue';
+import { notifyValidationErrors } from '@shared/lib/flashToast';
 import { Badge } from '@shared/components/ui/badge';
 import { Button } from '@shared/components/ui/button';
 import {
@@ -117,6 +119,15 @@ watch(
     { immediate: true },
 );
 
+watch(
+    () => props.product?.slug,
+    (nextSlug) => {
+        if (nextSlug && form.slug.trim() === '') {
+            form.slug = nextSlug;
+        }
+    },
+);
+
 const moderationForm = useForm({
     status: 'active',
     reason: props.product?.moderation_notes ?? '',
@@ -186,9 +197,13 @@ function submitProduct(): void {
     if (props.product) {
         form.patch(updateProduct.url(props.product.id), {
             preserveScroll: true,
+            onError: (errors) => notifyValidationErrors(errors),
         });
     } else {
-        form.post(storeProduct.url());
+        form.post(storeProduct.url(), {
+            preserveScroll: true,
+            onError: (errors) => notifyValidationErrors(errors),
+        });
     }
 }
 
@@ -354,6 +369,7 @@ function removeImage(imageId: number): void {
         </Card>
 
         <form class="space-y-6" @submit.prevent="submitProduct">
+            <ValidationSummaryAlert :errors="form.errors" />
             <Card>
                 <CardHeader>
                     <CardTitle>

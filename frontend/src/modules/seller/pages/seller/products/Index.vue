@@ -12,6 +12,7 @@ import {
 } from '@lucide/vue';
 import { ref } from 'vue';
 import { PaginationBar } from '@modules/catalog';
+import ConfirmDialog from '@shared/components/ConfirmDialog.vue';
 import EmptyState from '@shared/components/EmptyState.vue';
 import { Badge } from '@shared/components/ui/badge';
 import { Button } from '@shared/components/ui/button';
@@ -71,13 +72,26 @@ function applyFilter(page = 1): void {
     );
 }
 
+const pendingArchiveProduct = ref<SellerProductRow | null>(null);
+const archivingProduct = ref(false);
+
 function handleDelete(product: SellerProductRow): void {
-    if (!window.confirm(`Archive "${product.name}"?`)) {
+    pendingArchiveProduct.value = product;
+}
+
+function confirmArchiveProduct(): void {
+    const product = pendingArchiveProduct.value;
+    if (!product || archivingProduct.value) {
         return;
     }
 
+    archivingProduct.value = true;
     router.delete(destroySellerProduct.url(product.id), {
         preserveScroll: true,
+        onFinish: () => {
+            archivingProduct.value = false;
+            pendingArchiveProduct.value = null;
+        },
     });
 }
 </script>
@@ -376,5 +390,35 @@ function handleDelete(product: SellerProductRow): void {
         </div>
 
         <PaginationBar :meta="pagination" @change-page="applyFilter($event)" />
+
+        <ConfirmDialog
+            :open="pendingArchiveProduct !== null"
+            title="Archive store product?"
+            confirm-label="Archive product"
+            processing-label="Archiving..."
+            :processing="archivingProduct"
+            :icon="Trash2"
+            dialog-test-id="archive-seller-product-dialog"
+            confirm-test-id="confirm-archive-seller-product-button"
+            @update:open="
+                (value) => {
+                    if (!value && !archivingProduct) {
+                        pendingArchiveProduct = null;
+                    }
+                }
+            "
+            @confirm="confirmArchiveProduct"
+        >
+            <template #description>
+                <template v-if="pendingArchiveProduct">
+                    Archive
+                    <span class="font-medium text-foreground">{{
+                        pendingArchiveProduct.name
+                    }}</span
+                    >? Buyers will no longer see it in your storefront, while
+                    existing orders keep full snapshots.
+                </template>
+            </template>
+        </ConfirmDialog>
     </div>
 </template>

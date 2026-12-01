@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import SiteFooter from '@modules/storefront/components/SiteFooter.vue';
 import SiteHeader from '@modules/storefront/components/SiteHeader.vue';
+import GlobalFeedbackHost from '@shared/components/GlobalFeedbackHost.vue';
 import PortalProgressBar from '@shared/components/PortalProgressBar.vue';
 import type { CartSummary } from '@modules/cart';
 import type {
@@ -50,5 +51,6 @@ const emit = defineEmits<{
         </main>
 
         <SiteFooter />
+        <GlobalFeedbackHost />
     </div>
 </template>

@@ -203,7 +203,17 @@ $makeSeller('beta.mv3@gmail.com', 'Beta Owner', 'Beta Tech Store', 'beta-tech-st
             .fill('MV3 Studio Ribbon Microphone');
         await alphaPage.getByLabel('Primary SKU').fill('MV3-RIBBON-001');
         await alphaPage.getByLabel('Base Price (PHP)').fill('5499.00');
-        await alphaPage.getByLabel('Stock Quantity').fill('14');
+        const stockInput = alphaPage.getByLabel('Stock Quantity');
+        await stockInput.fill('14');
+        const stockStepper = stockInput.locator('..');
+        await stockStepper
+            .getByRole('button', { name: 'Increment value' })
+            .click();
+        await expect(stockInput).toHaveValue('15');
+        await stockStepper
+            .getByRole('button', { name: 'Decrement value' })
+            .click();
+        await expect(stockInput).toHaveValue('14');
         await alphaPage.locator('#seller-product-status').click();
         await alphaPage.getByRole('option', { name: 'Pending Review' }).click();
         await alphaPage
@@ -399,6 +409,43 @@ $makeSeller('beta.mv3@gmail.com', 'Beta Owner', 'Beta Tech Store', 'beta-tech-st
                 path: path.join(artifactsDir, 'mv3_seller_inventory.png'),
             });
         }
+
+        // 5. Duplicate SKU triggers friendly validation alert & toast (no SQL trace),
+        //    while duplicate title with blank slug auto-resolves uniquely.
+        await alphaPage.goto(`${mv3BaseUrl}/seller/products/create`, {
+            waitUntil: 'networkidle',
+        });
+        await alphaPage
+            .getByLabel('Product Name')
+            .fill('MV3 Studio Ribbon Microphone');
+        await alphaPage.getByLabel('Primary SKU').fill('mv3-ribbon-001');
+        await alphaPage.getByLabel('Base Price (PHP)').fill('5499.00');
+        await alphaPage.getByLabel('Stock Quantity').fill('5');
+        await alphaPage
+            .getByRole('button', { name: 'Create Store Product' })
+            .click();
+
+        await expect(
+            alphaPage.locator('[data-test="validation-summary-alert"]'),
+        ).toBeVisible();
+        await expect(
+            alphaPage.getByText(/already assigned to another product/i).first(),
+        ).toBeVisible();
+        await expect(
+            alphaPage.getByText(/SQLSTATE|UniqueConstraintViolationException/i),
+        ).toHaveCount(0);
+
+        await alphaPage.getByLabel('Primary SKU').fill('MV3-RIBBON-002');
+        await alphaPage
+            .getByRole('button', { name: 'Create Store Product' })
+            .click();
+        await expect(alphaPage).toHaveURL(/\/seller\/products\/\d+\/edit/);
+        await expect(alphaPage.getByLabel('Product Name')).toHaveValue(
+            'MV3 Studio Ribbon Microphone',
+        );
+        await expect(alphaPage.getByLabel('URL Slug (optional)')).toHaveValue(
+            'mv3-studio-ribbon-microphone-2',
+        );
 
         await alphaCtx.close();
         expect(errors).toEqual([]);

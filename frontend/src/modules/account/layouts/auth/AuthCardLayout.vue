@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import BrandLogo from '@shared/components/BrandLogo.vue';
+import GlobalFeedbackHost from '@shared/components/GlobalFeedbackHost.vue';
 import {
     Card,
     CardContent,
@@ -42,5 +43,6 @@ defineProps<{
                 </Card>
             </div>
         </div>
+        <GlobalFeedbackHost />
     </div>
 </template>

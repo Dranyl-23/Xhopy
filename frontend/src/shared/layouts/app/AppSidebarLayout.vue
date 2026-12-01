@@ -3,7 +3,7 @@ import AppContent from '@shared/components/AppContent.vue';
 import AppShell from '@shared/components/AppShell.vue';
 import AppSidebar from '@shared/components/AppSidebar.vue';
 import AppSidebarHeader from '@shared/components/AppSidebarHeader.vue';
-import { Toaster } from '@shared/components/ui/sonner';
+import GlobalFeedbackHost from '@shared/components/GlobalFeedbackHost.vue';
 import type { BreadcrumbItem } from '@shared/types';
 
 type Props = {
@@ -22,6 +22,6 @@ withDefaults(defineProps<Props>(), {
             <AppSidebarHeader :breadcrumbs="breadcrumbs" />
             <slot />
         </AppContent>
-        <Toaster />
+        <GlobalFeedbackHost />
     </AppShell>
 </template>

@@ -7,3 +7,10 @@ export type FlashToast = {
     type: 'success' | 'info' | 'warning' | 'error';
     message: string;
 };
+
+export type FlashErrorModal = {
+    title: string;
+    message: string;
+    hint?: string;
+    allowReload?: boolean;
+};

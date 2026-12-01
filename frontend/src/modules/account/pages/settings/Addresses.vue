@@ -2,6 +2,7 @@
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { MapPin, Pencil, Plus, ShieldCheck, Trash2 } from '@lucide/vue';
 import { ref } from 'vue';
+import ConfirmDialog from '@shared/components/ConfirmDialog.vue';
 import Heading from '@shared/components/Heading.vue';
 import InputError from '@shared/components/InputError.vue';
 import { Badge } from '@shared/components/ui/badge';
@@ -127,16 +128,27 @@ function setAsDefault(
     );
 }
 
+const pendingDeleteAddress = ref<CustomerAddress | null>(null);
+const deletingAddress = ref(false);
+
 function removeAddress(address: CustomerAddress): void {
-    if (
-        !window.confirm(
-            `Remove saved address "${address.label} — ${address.recipient_name}"?`,
-        )
-    ) {
+    pendingDeleteAddress.value = address;
+}
+
+function confirmRemoveAddress(): void {
+    const address = pendingDeleteAddress.value;
+    if (!address || deletingAddress.value) {
         return;
     }
 
-    router.delete(destroyAddress.url(address.id), { preserveScroll: true });
+    deletingAddress.value = true;
+    router.delete(destroyAddress.url(address.id), {
+        preserveScroll: true,
+        onFinish: () => {
+            deletingAddress.value = false;
+            pendingDeleteAddress.value = null;
+        },
+    });
 }
 </script>
 
@@ -484,5 +496,36 @@ function removeAddress(address: CustomerAddress): void {
                 </CardContent>
             </Card>
         </div>
+
+        <ConfirmDialog
+            :open="pendingDeleteAddress !== null"
+            title="Remove saved address?"
+            confirm-label="Remove address"
+            processing-label="Removing..."
+            :processing="deletingAddress"
+            :icon="Trash2"
+            dialog-test-id="delete-address-dialog"
+            confirm-test-id="confirm-delete-address-button"
+            @update:open="
+                (value) => {
+                    if (!value && !deletingAddress) {
+                        pendingDeleteAddress = null;
+                    }
+                }
+            "
+            @confirm="confirmRemoveAddress"
+        >
+            <template #description>
+                <template v-if="pendingDeleteAddress">
+                    Remove
+                    <span class="font-medium text-foreground"
+                        >{{ pendingDeleteAddress.label }} —
+                        {{ pendingDeleteAddress.recipient_name }}</span
+                    >
+                    from your saved addresses? Existing orders will keep their
+                    recorded shipping snapshot.
+                </template>
+            </template>
+        </ConfirmDialog>
     </div>
 </template>

@@ -16,6 +16,36 @@ class SaveProductRequest extends FormRequest
         return $this->user()?->canManageCatalog() ?? false;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $rawSlug = $this->input('slug');
+        $normalizedSlug = is_string($rawSlug) ? trim($rawSlug) : $rawSlug;
+
+        $rawSku = $this->input('sku');
+        $normalizedSku = is_string($rawSku) ? strtoupper(trim($rawSku)) : $rawSku;
+
+        $variants = $this->input('variants');
+        if (is_array($variants)) {
+            $variants = array_map(static function (mixed $row): mixed {
+                if (! is_array($row)) {
+                    return $row;
+                }
+
+                if (isset($row['sku']) && is_string($row['sku'])) {
+                    $row['sku'] = strtoupper(trim($row['sku']));
+                }
+
+                return $row;
+            }, $variants);
+        }
+
+        $this->merge([
+            'slug' => $normalizedSlug === '' ? null : $normalizedSlug,
+            'sku' => $normalizedSku,
+            'variants' => $variants,
+        ]);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -106,6 +136,18 @@ class SaveProductRequest extends FormRequest
                     }
                 }
             },
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'slug.unique' => 'That product URL slug is already in use. Leave the URL slug blank to generate a unique link automatically, or choose another slug.',
+            'sku.unique' => 'That primary SKU is already assigned to another product. Please enter a unique SKU.',
+            'variants.*.sku.distinct' => 'Each product variant must have its own unique SKU.',
         ];
     }
 }

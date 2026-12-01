@@ -3,6 +3,7 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 import { Pencil, Trash2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import AdminCatalogTabs from '@modules/admin/components/AdminCatalogTabs.vue';
+import ConfirmDialog from '@shared/components/ConfirmDialog.vue';
 import InputError from '@shared/components/InputError.vue';
 import { Badge } from '@shared/components/ui/badge';
 import { Button } from '@shared/components/ui/button';
@@ -90,12 +91,27 @@ function submitCampaign(): void {
     }
 }
 
+const pendingDeleteCampaign = ref<AdminCampaignRow | null>(null);
+const deletingCampaign = ref(false);
+
 function deleteCampaign(item: AdminCampaignRow): void {
-    if (!window.confirm(`Delete campaign "${item.title}"?`)) {
+    pendingDeleteCampaign.value = item;
+}
+
+function confirmDeleteCampaign(): void {
+    const item = pendingDeleteCampaign.value;
+    if (!item || deletingCampaign.value) {
         return;
     }
 
-    router.delete(destroyCampaign.url(item.id));
+    deletingCampaign.value = true;
+    router.delete(destroyCampaign.url(item.id), {
+        preserveScroll: true,
+        onFinish: () => {
+            deletingCampaign.value = false;
+            pendingDeleteCampaign.value = null;
+        },
+    });
 }
 </script>
 
@@ -307,5 +323,34 @@ function deleteCampaign(item: AdminCampaignRow): void {
                 </table>
             </div>
         </div>
+
+        <ConfirmDialog
+            :open="pendingDeleteCampaign !== null"
+            title="Delete storefront campaign?"
+            confirm-label="Delete campaign"
+            processing-label="Deleting..."
+            :processing="deletingCampaign"
+            :icon="Trash2"
+            dialog-test-id="delete-campaign-dialog"
+            confirm-test-id="confirm-delete-campaign-button"
+            @update:open="
+                (value) => {
+                    if (!value && !deletingCampaign) {
+                        pendingDeleteCampaign = null;
+                    }
+                }
+            "
+            @confirm="confirmDeleteCampaign"
+        >
+            <template #description>
+                <template v-if="pendingDeleteCampaign">
+                    Remove campaign banner
+                    <span class="font-medium text-foreground">{{
+                        pendingDeleteCampaign.title
+                    }}</span
+                    >? It will immediately stop appearing on the storefront.
+                </template>
+            </template>
+        </ConfirmDialog>
     </div>
 </template>

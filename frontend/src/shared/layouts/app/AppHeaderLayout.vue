@@ -2,7 +2,7 @@
 import AppContent from '@shared/components/AppContent.vue';
 import AppHeader from '@shared/components/AppHeader.vue';
 import AppShell from '@shared/components/AppShell.vue';
-import { Toaster } from '@shared/components/ui/sonner';
+import GlobalFeedbackHost from '@shared/components/GlobalFeedbackHost.vue';
 import type { BreadcrumbItem } from '@shared/types';
 
 type Props = {
@@ -20,6 +20,6 @@ withDefaults(defineProps<Props>(), {
         <AppContent variant="header">
             <slot />
         </AppContent>
-        <Toaster />
+        <GlobalFeedbackHost />
     </AppShell>
 </template>

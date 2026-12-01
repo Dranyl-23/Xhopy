@@ -212,4 +212,47 @@ test.describe('XHopy Batch 2 Storefront Shell & Design System', () => {
             drawer.getByRole('button', { name: 'All Products' }),
         ).toBeVisible();
     });
+
+    test('nonexistent routes render custom 404 page with working catalog search and zero overflow', async ({
+        page,
+    }) => {
+        const pageErrors: string[] = [];
+        page.on('pageerror', (err) => pageErrors.push(err.message));
+
+        await page.setViewportSize({ width: 1280, height: 800 });
+        const response = await page.goto('/this-page-does-not-exist-404');
+        expect(response?.status()).toBe(404);
+
+        const view = page.locator('[data-test="error-404-view"]');
+        await expect(view).toBeVisible();
+        await expect(
+            view.getByRole('heading', {
+                level: 1,
+                name: 'We could not find that page',
+            }),
+        ).toBeVisible();
+        await expect(view.getByText('404 Not Found')).toBeVisible();
+
+        const desktopOverflow = await page.evaluate(
+            () =>
+                document.documentElement.scrollWidth >
+                document.documentElement.clientWidth,
+        );
+        expect(desktopOverflow).toBe(false);
+
+        await page.setViewportSize({ width: 375, height: 812 });
+        const mobileOverflow = await page.evaluate(
+            () =>
+                document.documentElement.scrollWidth >
+                document.documentElement.clientWidth,
+        );
+        expect(mobileOverflow).toBe(false);
+
+        await page
+            .locator('[data-test="error-404-search-input"]')
+            .fill('Headphones');
+        await page.locator('[data-test="error-404-search-submit"]').click();
+        await expect(page).toHaveURL(/\/catalog\?q=Headphones/);
+        expect(pageErrors).toEqual([]);
+    });
 });

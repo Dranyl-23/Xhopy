@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import BrandLogo from '@shared/components/BrandLogo.vue';
+import GlobalFeedbackHost from '@shared/components/GlobalFeedbackHost.vue';
 import { home } from '@/routes';
 
 const page = usePage();
@@ -42,5 +43,6 @@ defineProps<{
                 <slot />
             </div>
         </div>
+        <GlobalFeedbackHost />
     </div>
 </template>
