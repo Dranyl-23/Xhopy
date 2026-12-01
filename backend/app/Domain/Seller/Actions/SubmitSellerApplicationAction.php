@@ -15,7 +15,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 final class SubmitSellerApplicationAction
@@ -49,7 +48,9 @@ final class SubmitSellerApplicationAction
 
             $storeName = trim((string) $data['store_name']);
             $requestedSlug = trim((string) ($data['store_slug'] ?? ''));
-            $storeSlug = $this->resolveUniqueStoreSlug(
+            Store::assertAllowedPublicBrandName($storeName, $requestedSlug !== '' ? $requestedSlug : null, false);
+
+            $storeSlug = Store::resolveUniquePublicSlug(
                 $requestedSlug !== '' ? $requestedSlug : $storeName,
                 $existingProfile?->store_id,
             );
@@ -150,29 +151,5 @@ final class SubmitSellerApplicationAction
 
             return $profile->fresh(['store', 'documents', 'statusHistory']) ?? $profile;
         });
-    }
-
-    private function resolveUniqueStoreSlug(string $source, ?int $ignoreStoreId = null): string
-    {
-        $base = Str::slug($source);
-        if ($base === '') {
-            $base = 'seller-store';
-        }
-
-        $base = mb_substr($base, 0, 120);
-        $candidate = $base;
-        $suffix = 2;
-
-        while (
-            Store::query()
-                ->where('slug', $candidate)
-                ->when($ignoreStoreId !== null, static fn ($query) => $query->whereKeyNot($ignoreStoreId))
-                ->exists()
-        ) {
-            $candidate = mb_substr($base, 0, 110).'-'.$suffix;
-            $suffix++;
-        }
-
-        return $candidate;
     }
 }

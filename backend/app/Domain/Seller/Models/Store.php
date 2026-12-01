@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 /**
  * @property int $id
@@ -89,5 +91,48 @@ class Store extends Model
     public function isActive(): bool
     {
         return $this->status === StoreStatus::Active;
+    }
+
+    public static function assertAllowedPublicBrandName(string $name, ?string $requestedSlug = null, bool $isOfficial = false): void
+    {
+        if ($isOfficial) {
+            return;
+        }
+
+        $normalizedName = mb_strtolower(trim($name));
+        $nameSlug = Str::slug($name);
+        $customSlug = $requestedSlug !== null ? Str::slug($requestedSlug) : '';
+
+        if (
+            $normalizedName === 'xhopy official'
+            || $nameSlug === 'xhopy-official'
+            || $customSlug === 'xhopy-official'
+        ) {
+            throw new InvalidArgumentException('The storefront name "XHopy Official" is reserved for the platform flagship store.');
+        }
+    }
+
+    public static function resolveUniquePublicSlug(string $source, ?int $ignoreStoreId = null): string
+    {
+        $base = Str::slug($source);
+        if ($base === '') {
+            $base = $ignoreStoreId !== null ? "store-{$ignoreStoreId}" : 'seller-store';
+        }
+
+        $base = mb_substr($base, 0, 120);
+        $candidate = $base;
+        $suffix = 2;
+
+        while (
+            self::query()
+                ->where('slug', $candidate)
+                ->when($ignoreStoreId !== null, static fn ($query) => $query->whereKeyNot($ignoreStoreId))
+                ->exists()
+        ) {
+            $candidate = mb_substr($base, 0, 110).'-'.$suffix;
+            $suffix++;
+        }
+
+        return $candidate;
     }
 }

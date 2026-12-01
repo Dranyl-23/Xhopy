@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Catalog;
 use App\Domain\Catalog\Models\ProductImage;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\PrivateStorageDisk;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CatalogMediaController extends Controller
@@ -24,7 +24,15 @@ class CatalogMediaController extends Controller
             abort(404);
         }
 
-        $storage = Storage::disk($productImage->disk);
+        if (
+            $productImage->path === ''
+            || str_contains($productImage->path, '..')
+            || ! PrivateStorageDisk::isAllowedStoredDisk($productImage->disk)
+        ) {
+            abort(404);
+        }
+
+        $storage = PrivateStorageDisk::disk($productImage->disk);
         if (! $storage->exists($productImage->path)) {
             abort(404);
         }
@@ -38,6 +46,14 @@ class CatalogMediaController extends Controller
             $headers['Content-Type'] = $productImage->mime_type;
         }
 
-        return $storage->response($productImage->path, headers: $headers);
+        $stream = $storage->readStream($productImage->path);
+        if (! is_resource($stream)) {
+            abort(404);
+        }
+
+        return response()->stream(function () use ($stream) {
+            fpassthru($stream);
+            fclose($stream);
+        }, 200, $headers);
     }
 }

@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 
 final class AdminAnalyticsService
 {
-    private const int LOW_STOCK_THRESHOLD = 5;
+    private const LOW_STOCK_THRESHOLD = 5;
 
     /**
      * Build server-verified operational KPIs, 7-day revenue trend, top products, and low-stock watchlists.

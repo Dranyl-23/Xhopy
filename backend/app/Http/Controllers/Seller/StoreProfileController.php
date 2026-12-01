@@ -9,8 +9,10 @@ use App\Http\Requests\Seller\UpdateSellerStoreRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
 
 class StoreProfileController extends Controller
 {
@@ -51,12 +53,18 @@ class StoreProfileController extends Controller
 
         ['store' => $store] = $workspace->requireApprovedWorkspace($actor);
 
-        $action->execute(
-            actor: $actor,
-            store: $store,
-            data: $request->validated(),
-            request: $request,
-        );
+        try {
+            $action->execute(
+                actor: $actor,
+                store: $store,
+                data: $request->validated(),
+                request: $request,
+            );
+        } catch (InvalidArgumentException $exception) {
+            throw ValidationException::withMessages([
+                'name' => $exception->getMessage(),
+            ]);
+        }
 
         Inertia::flash('toast', [
             'type' => 'success',

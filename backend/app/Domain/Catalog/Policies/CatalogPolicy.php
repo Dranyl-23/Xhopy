@@ -24,11 +24,7 @@ class CatalogPolicy
 
     public function manageOwned(User $user, Product $product): bool
     {
-        if (! $user->hasApprovedStore()) {
-            return false;
-        }
-
-        $store = $user->primaryStore();
+        $store = $user->approvedStore();
 
         return $store instanceof Store
             && $store->isActive()

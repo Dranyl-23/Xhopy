@@ -100,7 +100,7 @@ function settleOrderViaPayMongoWebhook(Order $order, string $eventId, string $pa
 
 test('commission snapshots apply 5 percent seller and 0 percent official rates and never mutate retroactively', function (): void {
     Notification::fake();
-    config(['auth.require_privileged_mfa' => false, 'services.paymongo.secret_key' => '']);
+    config(['fortify.require_mfa_for_privileged' => false, 'services.paymongo.secret_key' => '']);
 
     $category = Category::factory()->create(['is_active' => true]);
     $customer = User::factory()->create();
@@ -194,7 +194,7 @@ test('commission snapshots apply 5 percent seller and 0 percent official rates a
 
 test('seven-day hold, minimum payout threshold, overdraft lock, and super-admin rbac enforce end-to-end finance reconciliation', function (): void {
     Notification::fake();
-    config(['auth.require_privileged_mfa' => false, 'services.paymongo.secret_key' => '']);
+    config(['fortify.require_mfa_for_privileged' => false, 'services.paymongo.secret_key' => '']);
 
     $baseTime = CarbonImmutable::parse('2026-11-24 09:00:00', 'UTC');
     CarbonImmutable::setTestNow($baseTime);
@@ -403,7 +403,7 @@ test('seven-day hold, minimum payout threshold, overdraft lock, and super-admin 
 
 test('post-payment cancellations and refunds append compensating ledger reversals cleanly without corrupting sibling stores', function (): void {
     Notification::fake();
-    config(['auth.require_privileged_mfa' => false, 'services.paymongo.secret_key' => '']);
+    config(['fortify.require_mfa_for_privileged' => false, 'services.paymongo.secret_key' => '']);
 
     $baseTime = CarbonImmutable::parse('2026-11-24 10:00:00', 'UTC');
     CarbonImmutable::setTestNow($baseTime);

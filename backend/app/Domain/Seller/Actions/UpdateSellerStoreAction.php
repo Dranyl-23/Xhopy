@@ -9,7 +9,6 @@ use App\Domain\Seller\Models\Store;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 final class UpdateSellerStoreAction
 {
@@ -24,7 +23,8 @@ final class UpdateSellerStoreAction
     {
         $updatedStore = DB::transaction(function () use ($store, $data): Store {
             $name = trim((string) $data['name']);
-            $slug = $this->resolveUniqueSlug($name, $store);
+            Store::assertAllowedPublicBrandName($name, null, $store->is_official);
+            $slug = Store::resolveUniquePublicSlug($name, $store->id);
 
             $store->fill([
                 'name' => $name,
@@ -62,28 +62,5 @@ final class UpdateSellerStoreAction
         );
 
         return $updatedStore;
-    }
-
-    private function resolveUniqueSlug(string $storeName, Store $store): string
-    {
-        $base = Str::slug($storeName);
-        if ($base === '') {
-            $base = "store-{$store->id}";
-        }
-
-        $candidate = $base;
-        $counter = 1;
-
-        while (
-            Store::query()
-                ->where('slug', $candidate)
-                ->where('id', '!=', $store->id)
-                ->exists()
-        ) {
-            $counter++;
-            $candidate = "{$base}-{$counter}";
-        }
-
-        return $candidate;
     }
 }

@@ -2,15 +2,15 @@
 
 namespace App\Domain\Catalog\Services;
 
+use App\Support\PrivateStorageDisk;
 use finfo;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 final class CatalogMediaService
 {
-    public const string DISK = 'local';
+    public const string DISK = PrivateStorageDisk::DEFAULT_DISK;
 
     /**
      * @var array<string, string>
@@ -46,11 +46,12 @@ final class CatalogMediaService
         $sanitizedBytes = $this->reencodeRasterBytes($rawBytes, $detectedMime);
         $extension = self::ALLOWED_MIME_EXTENSIONS[$detectedMime];
         $relativePath = sprintf('catalog/products/%d/%s.%s', $productId, (string) Str::uuid(), $extension);
+        $disk = PrivateStorageDisk::name();
 
-        Storage::disk(self::DISK)->put($relativePath, $sanitizedBytes);
+        PrivateStorageDisk::disk($disk)->put($relativePath, $sanitizedBytes, ['visibility' => 'private']);
 
         return [
-            'disk' => self::DISK,
+            'disk' => $disk,
             'path' => $relativePath,
             'mime_type' => $detectedMime,
             'size_bytes' => strlen($sanitizedBytes),
@@ -59,11 +60,11 @@ final class CatalogMediaService
 
     public function deleteStoredImage(string $disk, string $path): void
     {
-        if ($path === '' || str_contains($path, '..')) {
+        if ($path === '' || str_contains($path, '..') || ! PrivateStorageDisk::isAllowedStoredDisk($disk)) {
             return;
         }
 
-        $storage = Storage::disk($disk);
+        $storage = PrivateStorageDisk::disk($disk);
         if ($storage->exists($path)) {
             $storage->delete($path);
         }

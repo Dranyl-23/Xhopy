@@ -5,15 +5,15 @@ namespace App\Domain\Seller\Services;
 use App\Domain\Seller\Enums\SellerDocumentType;
 use App\Domain\Seller\Models\SellerProfile;
 use App\Domain\Seller\Models\SellerVerificationDocument;
+use App\Support\PrivateStorageDisk;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class SellerDocumentStorageService
 {
-    public const string DISK = 'local';
+    public const string DISK = PrivateStorageDisk::DEFAULT_DISK;
 
     public const int MAX_BYTES = 5_242_880; // 5 MiB
 
@@ -59,7 +59,13 @@ final class SellerDocumentStorageService
         $extension = self::MIME_TO_EXTENSION[$detectedMime];
         $directory = "seller-verification/{$profile->id}";
         $filename = Str::uuid()->toString().'.'.$extension;
-        $storedPath = Storage::disk(self::DISK)->putFileAs($directory, $file, $filename);
+        $disk = PrivateStorageDisk::name();
+        $storedPath = PrivateStorageDisk::disk($disk)->putFileAs(
+            $directory,
+            $file,
+            $filename,
+            ['visibility' => 'private'],
+        );
 
         if (! is_string($storedPath) || $storedPath === '') {
             throw new InvalidArgumentException('Unable to store verification document securely.');
@@ -69,7 +75,7 @@ final class SellerDocumentStorageService
             'seller_profile_id' => $profile->id,
             'document_type' => $type,
             'original_filename' => self::sanitizeOriginalFilename($file->getClientOriginalName(), $extension),
-            'disk' => self::DISK,
+            'disk' => $disk,
             'path' => $storedPath,
             'mime_type' => $detectedMime,
             'size_bytes' => $sizeBytes,
@@ -82,11 +88,12 @@ final class SellerDocumentStorageService
             abort(404);
         }
 
-        if (! Storage::disk($document->disk)->exists($document->path)) {
+        $storage = PrivateStorageDisk::disk($document->disk);
+        if (! $storage->exists($document->path)) {
             abort(404);
         }
 
-        return Storage::disk($document->disk)->download(
+        return $storage->download(
             $document->path,
             $document->original_filename,
             [
@@ -98,8 +105,11 @@ final class SellerDocumentStorageService
 
     public function delete(SellerVerificationDocument $document): void
     {
-        if ($this->isValidDocumentPath($document) && Storage::disk($document->disk)->exists($document->path)) {
-            Storage::disk($document->disk)->delete($document->path);
+        if ($this->isValidDocumentPath($document)) {
+            $storage = PrivateStorageDisk::disk($document->disk);
+            if ($storage->exists($document->path)) {
+                $storage->delete($document->path);
+            }
         }
 
         $document->delete();
@@ -110,7 +120,7 @@ final class SellerDocumentStorageService
         $normalized = str_replace('\\', '/', $document->path);
         $expectedPrefix = "seller-verification/{$document->seller_profile_id}/";
 
-        return $document->disk === self::DISK
+        return PrivateStorageDisk::isAllowedStoredDisk($document->disk)
             && str_starts_with($normalized, $expectedPrefix)
             && ! str_contains($normalized, '..');
     }
