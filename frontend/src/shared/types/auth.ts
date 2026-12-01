@@ -28,3 +28,9 @@ export type Auth = {
     hasMfaEnabled?: boolean;
     mfaRecommended?: boolean;
 };
+
+export type AdminPendingCounts = {
+    sellers: number;
+    products: number;
+    payouts: number;
+};

@@ -57,6 +57,8 @@ const roleBadge = computed(() =>
     page.props.auth?.canManageUsers ? 'Super Admin' : 'Admin Staff',
 );
 
+const pendingCounts = computed(() => page.props.adminPendingCounts);
+
 const operationsNavItems = computed<NavItem[]>(() => {
     const auth = page.props.auth;
     const items: NavItem[] = [];
@@ -74,6 +76,7 @@ const operationsNavItems = computed<NavItem[]>(() => {
             title: 'Seller Applications',
             href: adminSellersIndex(),
             icon: Building2,
+            badge: pendingCounts.value?.sellers || undefined,
         });
     }
 
@@ -105,6 +108,7 @@ const governanceNavItems = computed<NavItem[]>(() => {
             title: 'Catalog Admin',
             href: adminCatalogIndex(),
             icon: PackageCheck,
+            badge: pendingCounts.value?.products || undefined,
         });
     }
 
@@ -114,6 +118,7 @@ const governanceNavItems = computed<NavItem[]>(() => {
                 title: 'Finance & Payouts',
                 href: adminFinanceIndex(),
                 icon: Wallet,
+                badge: pendingCounts.value?.payouts || undefined,
             },
             {
                 title: 'Users & Roles',

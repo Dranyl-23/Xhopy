@@ -65,9 +65,7 @@ defineProps<{
     <Head :title="`${store.name} — Seller Dashboard`" />
 
     <div class="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
-        <div
-            class="flex flex-col justify-between gap-4 rounded-xl border border-border bg-card p-6 sm:flex-row sm:items-center"
-        >
+        <div class="space-y-4 rounded-xl border border-border bg-card p-6">
             <div class="space-y-1.5">
                 <div class="flex flex-wrap items-center gap-2.5">
                     <Building2 class="size-5 text-primary" aria-hidden="true" />
@@ -87,34 +85,58 @@ defineProps<{
                 </p>
             </div>
 
-            <div class="flex flex-wrap gap-2">
-                <Button as-child class="h-10 gap-1.5">
+            <div
+                class="grid grid-cols-2 gap-2.5 border-t border-border/70 pt-4 sm:grid-cols-3 lg:grid-cols-5"
+            >
+                <Button
+                    as-child
+                    class="col-span-2 h-10 w-full justify-center gap-1.5 sm:col-span-1"
+                >
                     <Link :href="sellerProductsCreate()">
-                        <Package class="size-4" aria-hidden="true" />
+                        <Package class="size-4 shrink-0" aria-hidden="true" />
                         <span>Add Product</span>
                     </Link>
                 </Button>
-                <Button as-child variant="outline" class="h-10 gap-1.5">
+                <Button
+                    as-child
+                    variant="outline"
+                    class="h-10 w-full justify-center gap-1.5"
+                >
                     <Link :href="sellerOrdersIndex()">
-                        <ClipboardList class="size-4" aria-hidden="true" />
+                        <ClipboardList
+                            class="size-4 shrink-0"
+                            aria-hidden="true"
+                        />
                         <span>Orders</span>
                     </Link>
                 </Button>
-                <Button as-child variant="outline" class="h-10 gap-1.5">
+                <Button
+                    as-child
+                    variant="outline"
+                    class="h-10 w-full justify-center gap-1.5"
+                >
                     <Link :href="sellerInventoryIndex()">
-                        <Boxes class="size-4" aria-hidden="true" />
+                        <Boxes class="size-4 shrink-0" aria-hidden="true" />
                         <span>Inventory</span>
                     </Link>
                 </Button>
-                <Button as-child variant="outline" class="h-10 gap-1.5">
+                <Button
+                    as-child
+                    variant="outline"
+                    class="h-10 w-full justify-center gap-1.5"
+                >
                     <Link :href="sellerFinanceIndex()">
-                        <Wallet class="size-4" aria-hidden="true" />
+                        <Wallet class="size-4 shrink-0" aria-hidden="true" />
                         <span>Finance &amp; Payouts</span>
                     </Link>
                 </Button>
-                <Button as-child variant="outline" class="h-10 gap-1.5">
+                <Button
+                    as-child
+                    variant="outline"
+                    class="h-10 w-full justify-center gap-1.5"
+                >
                     <Link :href="sellerStoreEdit()">
-                        <Store class="size-4" aria-hidden="true" />
+                        <Store class="size-4 shrink-0" aria-hidden="true" />
                         <span>Store Profile</span>
                     </Link>
                 </Button>

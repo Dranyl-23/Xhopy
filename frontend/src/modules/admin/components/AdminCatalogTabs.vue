@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { ExternalLink, Layers, Megaphone, Package, Tag } from '@lucide/vue';
+import { computed } from 'vue';
+import { Badge } from '@shared/components/ui/badge';
 import { Button } from '@shared/components/ui/button';
 import { index as adminCatalogIndex } from '@/routes/admin/catalog';
 import { index as brandsIndex } from '@/routes/admin/catalog/brands';
@@ -11,6 +13,11 @@ import { index as catalogIndex } from '@/routes/catalog';
 defineProps<{
     active: 'products' | 'categories' | 'brands' | 'campaigns';
 }>();
+
+const page = usePage();
+const pendingProductsCount = computed(
+    () => page.props.adminPendingCounts?.products ?? 0,
+);
 
 const tabs = [
     {
@@ -60,6 +67,13 @@ const tabs = [
                         aria-hidden="true"
                     />
                     <span>{{ tab.label }}</span>
+                    <Badge
+                        v-if="tab.id === 'products' && pendingProductsCount > 0"
+                        :variant="active === tab.id ? 'secondary' : 'default'"
+                        class="h-5 min-w-5 rounded-full px-1.5 text-[11px] font-semibold tabular-nums"
+                    >
+                        {{ pendingProductsCount }}
+                    </Badge>
                 </Link>
             </Button>
         </nav>

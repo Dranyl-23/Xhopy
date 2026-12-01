@@ -5,6 +5,8 @@ use App\Domain\Catalog\Enums\ProductStatus;
 use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Customer\Models\WishlistItem;
+use App\Domain\Finance\Enums\PayoutStatus;
+use App\Domain\Finance\Models\SellerPayout;
 use App\Domain\Identity\Enums\SecurityAuditEvent;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Enums\UserRole;
@@ -382,5 +384,76 @@ test('wishlist enforces cross-customer isolation and web errors render branded i
         ->assertInertia(fn (Assert $page) => $page
             ->component('Error')
             ->where('status', 403)
+        );
+});
+
+test('shared adminPendingCounts are permission-scoped across customers, staff, and super admins', function (): void {
+    $customer = User::factory()->create();
+    $sellerReviewer = User::factory()->staff([StaffPermission::SellersReview->value])->create();
+    $superAdmin = User::factory()->admin()->create();
+    $applicant = User::factory()->create();
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $store = Store::query()->create([
+        'owner_user_id' => $applicant->id,
+        'name' => 'Pending Queue Store',
+        'slug' => 'pending-queue-store',
+        'status' => StoreStatus::Pending,
+        'is_official' => false,
+    ]);
+
+    SellerProfile::query()->create([
+        'user_id' => $applicant->id,
+        'store_id' => $store->id,
+        'business_name' => 'Pending Queue Merchandising',
+        'business_type' => 'sole_proprietorship',
+        'contact_phone' => '+63 917 555 0190',
+        'business_address' => 'Makati City',
+        'status' => SellerStatus::Pending,
+        'submitted_at' => now(),
+    ]);
+
+    Product::factory()->create([
+        'category_id' => $category->id,
+        'store_id' => $store->id,
+        'seller_name' => $store->name,
+        'status' => ProductStatus::PendingReview,
+    ]);
+
+    SellerPayout::query()->create([
+        'payout_number' => 'PAY-TEST-0001',
+        'store_id' => $store->id,
+        'requested_by' => $applicant->id,
+        'status' => PayoutStatus::Pending,
+        'currency' => 'PHP',
+        'amount_centavos' => 50000,
+        'payout_method' => 'gcash',
+        'payout_destination' => '+63 917 555 0190',
+        'requested_at' => now(),
+    ]);
+
+    $this->actingAs($customer)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('adminPendingCounts', null)
+        );
+
+    $this->actingAs($sellerReviewer)
+        ->get(route('admin.sellers.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('adminPendingCounts.sellers', 1)
+            ->where('adminPendingCounts.products', 0)
+            ->where('adminPendingCounts.payouts', 0)
+        );
+
+    $this->actingAs($superAdmin)
+        ->get(route('admin.operations.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('adminPendingCounts.sellers', 1)
+            ->where('adminPendingCounts.products', 1)
+            ->where('adminPendingCounts.payouts', 1)
         );
 });

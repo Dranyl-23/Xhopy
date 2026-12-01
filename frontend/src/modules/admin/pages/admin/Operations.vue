@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import {
     AlertTriangle,
     BarChart3,
+    Building2,
     ClipboardList,
+    Clock3,
     History,
     Package,
     TrendingUp,
+    Wallet,
 } from '@lucide/vue';
+import { computed } from 'vue';
 import AdminOperationsTabs from '@modules/admin/components/AdminOperationsTabs.vue';
 import { Badge } from '@shared/components/ui/badge';
 import { Button } from '@shared/components/ui/button';
@@ -19,9 +23,12 @@ import {
     CardTitle,
 } from '@shared/components/ui/card';
 import { dashboard } from '@/routes';
+import { index as adminCatalogIndex } from '@/routes/admin/catalog';
+import { index as adminFinanceIndex } from '@/routes/admin/finance';
 import { index as adminInventoryIndex } from '@/routes/admin/inventory';
 import { index as adminOperationsIndex } from '@/routes/admin/operations';
 import { index as adminOrdersIndex } from '@/routes/admin/orders';
+import { index as adminSellersIndex } from '@/routes/admin/sellers';
 import type {
     AdminAnalyticsSummary,
     AdminAuditLogRow,
@@ -40,6 +47,15 @@ defineOptions({
         ],
     },
 });
+
+const page = usePage();
+const pendingCounts = computed(() => page.props.adminPendingCounts);
+const totalPendingReviews = computed(
+    () =>
+        (pendingCounts.value?.sellers ?? 0) +
+        (pendingCounts.value?.products ?? 0) +
+        (pendingCounts.value?.payouts ?? 0),
+);
 </script>
 
 <template>
@@ -71,6 +87,111 @@ defineOptions({
         </div>
 
         <AdminOperationsTabs active="operations" />
+
+        <div
+            v-if="totalPendingReviews > 0"
+            class="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+            <div class="flex items-start gap-3">
+                <Clock3
+                    class="mt-0.5 size-5 shrink-0 text-primary"
+                    aria-hidden="true"
+                />
+                <div>
+                    <p class="text-sm font-semibold text-foreground">
+                        {{ totalPendingReviews }} Pending Admin Review{{
+                            totalPendingReviews === 1 ? '' : 's'
+                        }}
+                    </p>
+                    <p class="text-xs text-muted-foreground">
+                        Submissions waiting for moderation or approval across
+                        your queues.
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+                <Button
+                    v-if="
+                        page.props.auth?.canReviewSellers &&
+                        (pendingCounts?.sellers ?? 0) > 0
+                    "
+                    as-child
+                    size="sm"
+                    variant="default"
+                    class="h-9 gap-1.5"
+                >
+                    <Link
+                        :href="
+                            adminSellersIndex({ query: { status: 'pending' } })
+                        "
+                    >
+                        <Building2 class="size-3.5" aria-hidden="true" />
+                        <span>Seller Applications</span>
+                        <Badge
+                            variant="secondary"
+                            class="h-5 min-w-5 rounded-full px-1.5 text-[11px] font-semibold tabular-nums"
+                        >
+                            {{ pendingCounts?.sellers }}
+                        </Badge>
+                    </Link>
+                </Button>
+
+                <Button
+                    v-if="
+                        page.props.auth?.canManageCatalog &&
+                        (pendingCounts?.products ?? 0) > 0
+                    "
+                    as-child
+                    size="sm"
+                    variant="outline"
+                    class="h-9 gap-1.5"
+                >
+                    <Link
+                        :href="
+                            adminCatalogIndex({
+                                query: { status: 'pending_review' },
+                            })
+                        "
+                    >
+                        <Package class="size-3.5" aria-hidden="true" />
+                        <span>Catalog Moderation</span>
+                        <Badge
+                            variant="default"
+                            class="h-5 min-w-5 rounded-full px-1.5 text-[11px] font-semibold tabular-nums"
+                        >
+                            {{ pendingCounts?.products }}
+                        </Badge>
+                    </Link>
+                </Button>
+
+                <Button
+                    v-if="
+                        page.props.auth?.canManageUsers &&
+                        (pendingCounts?.payouts ?? 0) > 0
+                    "
+                    as-child
+                    size="sm"
+                    variant="outline"
+                    class="h-9 gap-1.5"
+                >
+                    <Link
+                        :href="
+                            adminFinanceIndex({ query: { status: 'pending' } })
+                        "
+                    >
+                        <Wallet class="size-3.5" aria-hidden="true" />
+                        <span>Finance &amp; Payouts</span>
+                        <Badge
+                            variant="default"
+                            class="h-5 min-w-5 rounded-full px-1.5 text-[11px] font-semibold tabular-nums"
+                        >
+                            {{ pendingCounts?.payouts }}
+                        </Badge>
+                    </Link>
+                </Button>
+            </div>
+        </div>
 
         <!-- KPI Summary Grid -->
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

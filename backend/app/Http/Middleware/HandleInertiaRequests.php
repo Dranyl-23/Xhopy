@@ -2,7 +2,13 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Catalog\Enums\ProductStatus;
+use App\Domain\Catalog\Models\Product;
 use App\Domain\Customer\Models\WishlistItem;
+use App\Domain\Finance\Enums\PayoutStatus;
+use App\Domain\Finance\Models\SellerPayout;
+use App\Domain\Seller\Enums\SellerStatus;
+use App\Domain\Seller\Models\SellerProfile;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -45,6 +51,7 @@ class HandleInertiaRequests extends Middleware
         $canManageInventory = $user instanceof User && $user->canManageInventory();
         $canReviewSellers = $user instanceof User && $user->canReviewSellers();
         $canManageOperations = $user instanceof User && $user->canManageOperations();
+        $canManageUsers = $user instanceof User && $user->isSuperAdmin();
         $wishlistProductIds = $user instanceof User
             ? WishlistItem::query()
                 ->where('user_id', $user->id)
@@ -68,14 +75,50 @@ class HandleInertiaRequests extends Middleware
                 'canManageInventory' => $canManageInventory,
                 'canReviewSellers' => $canReviewSellers,
                 'canManageOperations' => $canManageOperations,
-                'canManageUsers' => $user instanceof User && $user->isSuperAdmin(),
+                'canManageUsers' => $canManageUsers,
                 'isSeller' => $user instanceof User && $user->isSeller(),
                 'isApprovedSeller' => $user instanceof User && $user->hasApprovedStore(),
                 'hasMfaEnabled' => $hasMfa,
                 'mfaRecommended' => $canAccessAdmin && ! $hasMfa,
             ],
             'wishlistProductIds' => $wishlistProductIds,
+            'adminPendingCounts' => $canAccessAdmin
+                ? $this->resolveAdminPendingCounts(
+                    canReviewSellers: $canReviewSellers,
+                    canManageCatalog: $canManageCatalog,
+                    canManagePayouts: $canManageUsers,
+                )
+                : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+        ];
+    }
+
+    /**
+     * Resolve permission-scoped counts of admin items awaiting moderation or approval.
+     *
+     * @return array{sellers: int, products: int, payouts: int}
+     */
+    private function resolveAdminPendingCounts(
+        bool $canReviewSellers,
+        bool $canManageCatalog,
+        bool $canManagePayouts,
+    ): array {
+        return [
+            'sellers' => $canReviewSellers
+                ? SellerProfile::query()
+                    ->whereIn('status', [SellerStatus::Pending->value, SellerStatus::UnderReview->value])
+                    ->count()
+                : 0,
+            'products' => $canManageCatalog
+                ? Product::query()
+                    ->where('status', ProductStatus::PendingReview->value)
+                    ->count()
+                : 0,
+            'payouts' => $canManagePayouts
+                ? SellerPayout::query()
+                    ->whereIn('status', [PayoutStatus::Pending->value, PayoutStatus::Approved->value])
+                    ->count()
+                : 0,
         ];
     }
 }

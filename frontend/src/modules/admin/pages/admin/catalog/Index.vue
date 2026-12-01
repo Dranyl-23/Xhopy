@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ImageOff, Pencil, Plus, Search, Trash2 } from '@lucide/vue';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import AdminCatalogTabs from '@modules/admin/components/AdminCatalogTabs.vue';
 import { PaginationBar } from '@modules/catalog';
 import ConfirmDialog from '@shared/components/ConfirmDialog.vue';
@@ -27,6 +27,7 @@ import type {
 } from '@modules/admin/types';
 
 const props = defineProps<AdminCatalogIndexProps>();
+const page = usePage();
 
 const searchInput = ref(props.filters.q);
 const statusInput = ref(props.filters.status);
@@ -63,6 +64,15 @@ function applyFilter(page = 1): void {
 
 const pendingArchiveProduct = ref<AdminProductRow | null>(null);
 const archivingProduct = ref(false);
+
+watch(
+    () => page.props.adminPendingCounts?.products,
+    (next, prev) => {
+        if (prev !== undefined && next !== prev && !archivingProduct.value) {
+            router.reload({ only: ['products', 'pagination', 'stats'] });
+        }
+    },
+);
 
 function handleDelete(product: AdminProductRow): void {
     pendingArchiveProduct.value = product;

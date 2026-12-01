@@ -316,6 +316,12 @@ test.describe
             .fill('Mv2!Pass2026');
         await adminPage.getByRole('button', { name: 'Log in' }).click();
         await expect(adminPage).toHaveURL(/\/admin\/operations/);
+        await expect(
+            adminPage.getByText('1 Pending Admin Review'),
+        ).toBeVisible();
+        await expect(
+            adminPage.locator('[data-sidebar="menu-badge"]', { hasText: '1' }),
+        ).toBeVisible();
 
         await adminPage.goto(`${mv2BaseUrl}/admin/sellers`, {
             waitUntil: 'networkidle',
@@ -347,6 +353,9 @@ test.describe
 
         await adminPage.getByRole('button', { name: 'Approved' }).click();
         await expect(adminPage.getByText('Approved').first()).toBeVisible();
+        await expect(
+            adminPage.locator('[data-sidebar="menu-badge"]'),
+        ).toHaveCount(0);
         await adminContext.close();
 
         // 4. Waiting onboarding tab automatically updates to Approved without manual reload
@@ -374,6 +383,19 @@ test.describe
                 name: 'Quezon Craft Audio',
             }),
         ).toBeVisible();
+
+        const addProductBox = await sellerPage
+            .getByRole('link', { name: 'Add Product' })
+            .boundingBox();
+        const storeProfileLinkBox = await sellerPage
+            .locator('main')
+            .getByRole('link', { name: 'Store Profile' })
+            .boundingBox();
+        expect(addProductBox).not.toBeNull();
+        expect(storeProfileLinkBox).not.toBeNull();
+        expect(
+            Math.abs((addProductBox?.y ?? 0) - (storeProfileLinkBox?.y ?? 999)),
+        ).toBeLessThanOrEqual(4);
 
         await sellerPage.setViewportSize({ width: 375, height: 812 });
         const sellerMobileOverflow = await sellerPage.evaluate(

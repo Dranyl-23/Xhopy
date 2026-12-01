@@ -155,6 +155,7 @@ const adminNavItems = computed<NavItem[]>(() => {
             title: 'Catalog Admin',
             href: adminCatalogIndex(),
             icon: PackageCheck,
+            badge: page.props.adminPendingCounts?.products || undefined,
         });
     }
 
@@ -163,6 +164,7 @@ const adminNavItems = computed<NavItem[]>(() => {
             title: 'Seller Applications',
             href: adminSellersIndex(),
             icon: Building2,
+            badge: page.props.adminPendingCounts?.sellers || undefined,
         });
     }
 

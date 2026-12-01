@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Building2, Search } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import AdminOperationsTabs from '@modules/admin/components/AdminOperationsTabs.vue';
 import { PaginationBar } from '@modules/catalog';
 import EmptyState from '@shared/components/EmptyState.vue';
@@ -44,9 +44,19 @@ const props = defineProps<{
     };
 }>();
 
+const page = usePage();
 const searchInput = ref(props.filters.q);
 const statusFilter = ref(props.filters.status);
 const isLoading = ref(false);
+
+watch(
+    () => page.props.adminPendingCounts?.sellers,
+    (next, prev) => {
+        if (prev !== undefined && next !== prev && !isLoading.value) {
+            router.reload({ only: ['sellers', 'summary'] });
+        }
+    },
+);
 
 const paginationMeta = computed(() => ({
     currentPage: props.sellers.current_page,

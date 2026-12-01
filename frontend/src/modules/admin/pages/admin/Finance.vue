@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import {
     AlertTriangle,
     Landmark,
@@ -35,6 +35,7 @@ import { update as adminPayoutUpdate } from '@/routes/admin/finance/payouts';
 import type { AdminFinancePageProps } from '@modules/admin/types';
 
 const props = defineProps<AdminFinancePageProps>();
+const page = usePage();
 
 defineOptions({
     layout: {
@@ -94,6 +95,7 @@ function submitCommissionRule(): void {
 }
 
 interface PayoutReviewDraft {
+    lastStatus: string;
     status: string;
     external_reference: string;
     review_notes: string;
@@ -108,12 +110,14 @@ function syncPayoutDrafts(): void {
         const existing = payoutDrafts[payout.id];
         if (!existing) {
             payoutDrafts[payout.id] = {
+                lastStatus: payout.status,
                 status: firstStatus,
                 external_reference: payout.external_reference ?? '',
                 review_notes: payout.review_notes ?? '',
                 processing: false,
             };
-        } else {
+        } else if (existing.lastStatus !== payout.status) {
+            existing.lastStatus = payout.status;
             existing.status = firstStatus;
             existing.external_reference = payout.external_reference ?? '';
             existing.review_notes = payout.review_notes ?? '';
@@ -123,6 +127,19 @@ function syncPayoutDrafts(): void {
 
 syncPayoutDrafts();
 watch(() => props.payouts.data, syncPayoutDrafts, { deep: true });
+
+watch(
+    () => page.props.adminPendingCounts?.payouts,
+    (next, prev) => {
+        if (
+            prev !== undefined &&
+            next !== prev &&
+            !Object.values(payoutDrafts).some((draft) => draft.processing)
+        ) {
+            router.reload({ only: ['kpis', 'payouts'] });
+        }
+    },
+);
 
 function submitPayoutReview(payoutId: number): void {
     const draft = payoutDrafts[payoutId];

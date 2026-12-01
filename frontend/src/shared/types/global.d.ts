@@ -1,5 +1,5 @@
 import type { Directive } from 'vue';
-import type { Auth } from '@shared/types/auth';
+import type { AdminPendingCounts, Auth } from '@shared/types/auth';
 
 // Extend ImportMeta interface for Vite...
 declare module 'vite/client' {
@@ -20,6 +20,7 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             wishlistProductIds?: number[];
+            adminPendingCounts?: AdminPendingCounts | null;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

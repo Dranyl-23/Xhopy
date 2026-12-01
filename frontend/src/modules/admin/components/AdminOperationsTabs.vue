@@ -9,6 +9,7 @@ import {
     Users,
 } from '@lucide/vue';
 import { computed } from 'vue';
+import { Badge } from '@shared/components/ui/badge';
 import { Button } from '@shared/components/ui/button';
 import { index as adminCatalogIndex } from '@/routes/admin/catalog';
 import { index as adminInventoryIndex } from '@/routes/admin/inventory';
@@ -22,6 +23,7 @@ defineProps<{
 }>();
 
 const page = usePage();
+const pendingCounts = computed(() => page.props.adminPendingCounts);
 
 const tabs = computed(() => {
     const auth = page.props.auth;
@@ -30,6 +32,7 @@ const tabs = computed(() => {
         label: string;
         href: ReturnType<typeof adminOperationsIndex>;
         icon: typeof BarChart3;
+        badge?: number;
     }> = [];
 
     if (auth?.canManageOperations) {
@@ -65,6 +68,7 @@ const tabs = computed(() => {
             label: 'Seller Applications',
             href: adminSellersIndex(),
             icon: Building2,
+            badge: pendingCounts.value?.sellers || undefined,
         });
     }
 
@@ -92,6 +96,13 @@ const tabs = computed(() => {
                         aria-hidden="true"
                     />
                     <span>{{ tab.label }}</span>
+                    <Badge
+                        v-if="tab.badge"
+                        :variant="active === tab.id ? 'secondary' : 'default'"
+                        class="h-5 min-w-5 rounded-full px-1.5 text-[11px] font-semibold tabular-nums"
+                    >
+                        {{ tab.badge }}
+                    </Badge>
                 </Link>
             </Button>
         </nav>
@@ -107,6 +118,13 @@ const tabs = computed(() => {
                 <Link :href="adminCatalogIndex()">
                     <Package class="size-3.5" aria-hidden="true" />
                     <span>Catalog Admin</span>
+                    <Badge
+                        v-if="pendingCounts?.products"
+                        variant="default"
+                        class="h-5 min-w-5 rounded-full px-1.5 text-[11px] font-semibold tabular-nums"
+                    >
+                        {{ pendingCounts.products }}
+                    </Badge>
                 </Link>
             </Button>
 
