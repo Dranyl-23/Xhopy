@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import { BookOpen, Folder, LayoutGrid, Menu, Search } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import AppLogo from '@shared/components/AppLogo.vue';
 import AppLogoIcon from '@shared/components/AppLogoIcon.vue';
 import Breadcrumbs from '@shared/components/Breadcrumbs.vue';
+import LogoutConfirmDialog from '@shared/components/LogoutConfirmDialog.vue';
 import {
     Avatar,
     AvatarFallback,
@@ -53,6 +54,15 @@ const props = withDefaults(defineProps<Props>(), {
 const page = usePage();
 const auth = computed(() => page.props.auth);
 const { isCurrentUrl, whenCurrentUrl } = useCurrentUrl();
+const userMenuOpen = ref(false);
+const logoutDialogOpen = ref(false);
+
+function handleRequestLogout(): void {
+    userMenuOpen.value = false;
+    void nextTick(() => {
+        logoutDialogOpen.value = true;
+    });
+}
 
 const activeItemStyles =
     'text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100';
@@ -242,7 +252,7 @@ const rightNavItems: NavItem[] = [
                         </div>
                     </div>
 
-                    <DropdownMenu>
+                    <DropdownMenu v-model:open="userMenuOpen">
                         <DropdownMenuTrigger :as-child="true">
                             <Button
                                 variant="ghost"
@@ -266,12 +276,20 @@ const rightNavItems: NavItem[] = [
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" class="w-56">
-                            <UserMenuContent :user="auth.user" />
+                            <UserMenuContent
+                                :user="auth.user"
+                                @request-logout="handleRequestLogout"
+                            />
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
             </div>
         </div>
+
+        <LogoutConfirmDialog
+            v-model:open="logoutDialogOpen"
+            :user-email="auth.user?.email"
+        />
 
         <div
             v-if="props.breadcrumbs.length > 1"

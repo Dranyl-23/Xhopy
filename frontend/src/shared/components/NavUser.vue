@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
 import { ChevronsUpDown } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, nextTick, ref } from 'vue';
+import LogoutConfirmDialog from '@shared/components/LogoutConfirmDialog.vue';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -19,12 +20,21 @@ import UserMenuContent from '@shared/components/UserMenuContent.vue';
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 const { isMobile, state } = useSidebar();
+const menuOpen = ref(false);
+const logoutDialogOpen = ref(false);
+
+function handleRequestLogout(): void {
+    menuOpen.value = false;
+    void nextTick(() => {
+        logoutDialogOpen.value = true;
+    });
+}
 </script>
 
 <template>
     <SidebarMenu>
         <SidebarMenuItem>
-            <DropdownMenu>
+            <DropdownMenu v-model:open="menuOpen">
                 <DropdownMenuTrigger as-child>
                     <SidebarMenuButton
                         size="lg"
@@ -47,9 +57,17 @@ const { isMobile, state } = useSidebar();
                     align="end"
                     :side-offset="4"
                 >
-                    <UserMenuContent :user="user" />
+                    <UserMenuContent
+                        :user="user"
+                        @request-logout="handleRequestLogout"
+                    />
                 </DropdownMenuContent>
             </DropdownMenu>
         </SidebarMenuItem>
+
+        <LogoutConfirmDialog
+            v-model:open="logoutDialogOpen"
+            :user-email="user?.email"
+        />
     </SidebarMenu>
 </template>

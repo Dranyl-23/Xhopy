@@ -221,4 +221,80 @@ test.describe.serial('Batch 4 Identity, Address Book & Admin Roles', () => {
         ).toBeVisible();
         expect(errors).toEqual([]);
     });
+
+    test('logout confirmation modal protects portal sidebar, storefront dropdown, and mobile drawer without UI locks', async ({
+        page,
+    }) => {
+        const errors: string[] = [];
+        page.on('pageerror', (err) => errors.push(err.message));
+
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.goto(`${batch4BaseUrl}/login`, { waitUntil: 'networkidle' });
+
+        await page.getByLabel('Email address').fill('admin.batch4@gmail.com');
+        await page
+            .getByRole('textbox', { name: 'Password' })
+            .fill('Batch4!Pass2026');
+        await page.getByRole('button', { name: 'Log in' }).click();
+        await expect(page).toHaveURL(/\/admin\/operations/);
+
+        // 1. Portal sidebar user menu opens confirmation modal cleanly and Stay signed in preserves session & interactivity.
+        await page.locator('[data-test="sidebar-menu-button"]').click();
+        await page.locator('[data-test="logout-button"]').click();
+
+        const logoutDialog = page.locator(
+            '[data-test="logout-confirm-dialog"]',
+        );
+        await expect(logoutDialog).toBeVisible();
+        await expect(logoutDialog).toContainText('Sign out of XHopy?');
+        await expect(logoutDialog).toContainText('admin.batch4@gmail.com');
+
+        await page.locator('[data-test="cancel-logout-button"]').click();
+        await expect(logoutDialog).toBeHidden();
+        await expect(page).toHaveURL(/\/admin\/operations/);
+
+        // Confirm pointer events & menu interactions are not locked after dismissing modal.
+        await page.locator('[data-test="sidebar-menu-button"]').click();
+        await expect(page.locator('[data-test="logout-button"]')).toBeVisible();
+        await page.keyboard.press('Escape');
+
+        // 2. Storefront desktop Account menu opens modal & allows Stay signed in cleanly.
+        await page.goto(`${batch4BaseUrl}/`, { waitUntil: 'networkidle' });
+        await page
+            .locator('[data-test="storefront-account-menu-trigger"]')
+            .click();
+        await page.locator('[data-test="storefront-logout-button"]').click();
+        await expect(logoutDialog).toBeVisible();
+        await page.locator('[data-test="cancel-logout-button"]').click();
+        await expect(logoutDialog).toBeHidden();
+        await expect(
+            page.locator('[data-test="storefront-account-menu-trigger"]'),
+        ).toBeVisible();
+
+        // 3. Mobile storefront drawer opens bounded confirmation modal and logs out on confirm.
+        await page.setViewportSize({ width: 375, height: 812 });
+        await page
+            .getByRole('button', { name: 'Open navigation menu' })
+            .click();
+        await page.locator('[data-test="mobile-logout-button"]').click();
+        await expect(logoutDialog).toBeVisible();
+
+        const dialogOverflow = await page.evaluate(
+            () =>
+                document.documentElement.scrollWidth >
+                document.documentElement.clientWidth,
+        );
+        expect(dialogOverflow).toBe(false);
+
+        await page.locator('[data-test="confirm-logout-button"]').click();
+        await expect(logoutDialog).toBeHidden();
+        await expect(page).toHaveURL(`${batch4BaseUrl}/`);
+
+        // Confirm user is now signed out cleanly (mobile drawer shows Log in & Register instead of account actions).
+        await page
+            .getByRole('button', { name: 'Open navigation menu' })
+            .click();
+        await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible();
+        expect(errors).toEqual([]);
+    });
 });

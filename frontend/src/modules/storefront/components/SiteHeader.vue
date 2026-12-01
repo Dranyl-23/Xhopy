@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link, router, usePage } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import {
     BarChart3,
     Building2,
@@ -15,10 +15,11 @@ import {
     Store,
     User,
 } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { CartButton, type CartSummary } from '@modules/cart';
 import SearchBox from '@modules/storefront/components/SearchBox.vue';
 import BrandLogo from '@shared/components/BrandLogo.vue';
+import LogoutConfirmDialog from '@shared/components/LogoutConfirmDialog.vue';
 import { Button } from '@shared/components/ui/button';
 import {
     DropdownMenu,
@@ -37,7 +38,7 @@ import {
     SheetTitle,
     SheetTrigger,
 } from '@shared/components/ui/sheet';
-import { dashboard, home, login, logout, register } from '@/routes';
+import { dashboard, home, login, register } from '@/routes';
 import { index as addressesIndex } from '@/routes/addresses';
 import { index as adminCatalogIndex } from '@/routes/admin/catalog';
 import { index as adminOperationsIndex } from '@/routes/admin/operations';
@@ -80,15 +81,20 @@ const emit = defineEmits<{
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
 const mobileMenuOpen = ref(false);
+const accountMenuOpen = ref(false);
+const logoutDialogOpen = ref(false);
 
 function handleMobileCategory(slug: string | null): void {
     mobileMenuOpen.value = false;
     emit('selectCategory', slug);
 }
 
-function handleLogout(): void {
+function requestLogoutConfirmation(): void {
     mobileMenuOpen.value = false;
-    router.flushAll();
+    accountMenuOpen.value = false;
+    void nextTick(() => {
+        logoutDialogOpen.value = true;
+    });
 }
 </script>
 
@@ -274,6 +280,19 @@ function handleLogout(): void {
                                             <span>Admin Portal</span>
                                         </Link>
                                     </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        class="h-11 w-full justify-start gap-2 text-destructive hover:text-destructive"
+                                        data-test="mobile-logout-button"
+                                        @click="requestLogoutConfirmation"
+                                    >
+                                        <LogOut
+                                            class="size-4"
+                                            aria-hidden="true"
+                                        />
+                                        <span>Log out</span>
+                                    </Button>
                                 </div>
                                 <div v-else class="grid grid-cols-2 gap-2">
                                     <Button
@@ -324,12 +343,13 @@ function handleLogout(): void {
                         </Link>
                     </Button>
                     <template v-if="user">
-                        <DropdownMenu>
+                        <DropdownMenu v-model:open="accountMenuOpen">
                             <DropdownMenuTrigger as-child>
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     class="hidden h-11 gap-1.5 rounded-full px-4 sm:inline-flex"
+                                    data-test="storefront-account-menu-trigger"
                                 >
                                     <User class="size-4" aria-hidden="true" />
                                     <span>Account</span>
@@ -513,20 +533,22 @@ function handleLogout(): void {
                                 </template>
 
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem as-child>
-                                    <Link
-                                        :href="logout()"
-                                        method="post"
-                                        as="button"
-                                        class="w-full cursor-pointer text-destructive focus:text-destructive"
-                                        @click="handleLogout"
+                                <DropdownMenuItem
+                                    variant="destructive"
+                                    as-child
+                                >
+                                    <button
+                                        type="button"
+                                        class="w-full cursor-pointer text-left"
+                                        data-test="storefront-logout-button"
+                                        @click="requestLogoutConfirmation"
                                     >
                                         <LogOut
                                             class="size-4"
                                             aria-hidden="true"
                                         />
                                         <span>Log out</span>
-                                    </Link>
+                                    </button>
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -613,5 +635,10 @@ function handleLogout(): void {
                 </div>
             </div>
         </nav>
+
+        <LogoutConfirmDialog
+            v-model:open="logoutDialogOpen"
+            :user-email="user?.email"
+        />
     </header>
 </template>

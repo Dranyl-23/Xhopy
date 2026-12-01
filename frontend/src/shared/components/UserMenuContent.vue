@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link, router } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import { LogOut, Settings } from '@lucide/vue';
 import {
     DropdownMenuGroup,
@@ -8,7 +8,6 @@ import {
     DropdownMenuSeparator,
 } from '@shared/components/ui/dropdown-menu';
 import UserInfo from '@shared/components/UserInfo.vue';
-import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 import type { User } from '@shared/types/auth';
 
@@ -16,9 +15,9 @@ type Props = {
     user: User;
 };
 
-const handleLogout = () => {
-    router.flushAll();
-};
+const emit = defineEmits<{
+    requestLogout: [];
+}>();
 
 defineProps<Props>();
 </script>
@@ -39,16 +38,15 @@ defineProps<Props>();
         </DropdownMenuItem>
     </DropdownMenuGroup>
     <DropdownMenuSeparator />
-    <DropdownMenuItem :as-child="true">
-        <Link
-            class="block w-full cursor-pointer"
-            :href="logout()"
-            @click="handleLogout"
-            as="button"
+    <DropdownMenuItem variant="destructive" :as-child="true">
+        <button
+            type="button"
+            class="w-full cursor-pointer text-left"
             data-test="logout-button"
+            @click="emit('requestLogout')"
         >
             <LogOut class="mr-2 h-4 w-4" />
             Log out
-        </Link>
+        </button>
     </DropdownMenuItem>
 </template>
